@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>會議錄音記錄</title>
+<meta name="theme-color" content="#172540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--navy:#172540;--navy2:#24365c;--red:#e62832;--bg:#f3f1ec;--card:#fff;--ink:#1d2433;--sub:#6b7385;--line:#e2ded5;--ok:#1f9d55}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+header img{width:30px;height:30px;border-radius:7px}
+header h1{font-size:18px;margin:0;flex:1;letter-spacing:1px}
+header .ver{font-size:11px;opacity:.6}
+.hbtn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h2{font-size:16px;margin:0 0 10px}
+.hide{display:none!important}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:130px;border:2px solid var(--line);background:#faf9f6;border-radius:12px;padding:10px;text-align:left}
+.chip b{display:block;font-size:15px}
+.chip small{color:var(--sub);font-size:12px}
+.chip.on{border-color:var(--navy);background:#eef2fa}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+.recwrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px}
+.recbtn{width:132px;height:132px;border-radius:50%;border:none;background:radial-gradient(circle at 35% 30%,#ff5a62,var(--red) 60%,#b5121b);color:#fff;font-size:20px;font-weight:bold;box-shadow:0 8px 24px rgba(230,40,50,.35),inset 0 -6px 12px rgba(0,0,0,.15)}
+.recbtn:active{transform:scale(.97)}
+.hint{color:var(--sub);font-size:13px;text-align:center;margin:10px 0 0;line-height:1.6}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:none;border-radius:10px;padding:11px 16px;font-size:15px;background:var(--navy);color:#fff}
+.btn.light{background:#e9e6de;color:var(--ink)}
+.btn.red{background:var(--red)}
+.btn.green{background:var(--ok)}
+.btn.big{flex:1;padding:14px;font-size:16px}
+.btn:disabled{opacity:.5}
+/* 錄音中 */
+#recScreen{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,#101a2e,#1d2f52);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#recScreen .dot{width:14px;height:14px;border-radius:50%;background:var(--red);display:inline-block;margin-right:8px;animation:blink 1.2s infinite}
+#recScreen.paused .dot{animation:none;background:#888}
+@keyframes blink{50%{opacity:.2}}
+#timer{font-size:64px;font-variant-numeric:tabular-nums;letter-spacing:2px;margin:12px 0 4px;font-weight:300}
+#recState{font-size:16px;opacity:.85}
+#wave{width:min(92vw,560px);height:140px;margin:22px 0}
+#recTitle{font-size:15px;opacity:.7;margin-bottom:6px;text-align:center}
+.recctl{display:flex;gap:18px;margin-top:10px}
+.recctl button{width:96px;height:96px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font-size:16px}
+.recctl button.stop{background:var(--red);border-color:var(--red)}
+#recWarn{margin-top:18px;font-size:13px;opacity:.7;text-align:center;line-height:1.6}
+/* 處理中 */
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px;color:var(--sub)}
+.steps li:last-child{border-bottom:none}
+.steps li i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px}
+.steps li.doing{color:var(--ink);font-weight:bold}
+.steps li.doing i{border-color:var(--navy);border-top-color:transparent;animation:spin 1s linear infinite}
+.steps li.done{color:var(--ink)}
+.steps li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.bad i{background:var(--red);border-color:var(--red);color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:8px;background:#eee;border-radius:5px;overflow:hidden;margin-top:6px}
+.bar div{height:100%;width:0;background:var(--navy);transition:width .3s}
+.msg{font-size:14px;color:var(--sub);margin-top:10px;line-height:1.6}
+.err{color:var(--red);font-weight:bold}
+/* 歷史 */
+.item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t small{color:var(--sub);font-size:12px}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:#eef2fa;color:var(--navy);white-space:nowrap}
+.tag.warn{background:#fdecec;color:var(--red)}
+.tag.busy{background:#fff5da;color:#9a6a00}
+.empty{color:var(--sub);text-align:center;padding:18px 0;font-size:14px}
+/* 結果 */
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;border:none;background:#e9e6de;border-radius:10px;padding:10px;font-size:15px}
+.tabs button.on{background:var(--navy);color:#fff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .btn{flex:1;min-width:96px;padding:11px 8px;font-size:14px}
+#report{background:#fff;border-radius:6px;padding:22px 20px;font-family:"DFKai-SB","BiauKai","標楷體","Microsoft JhengHei",serif;line-height:1.75;font-size:15px;outline:none}
+#report.editing{box-shadow:0 0 0 3px #f2c94c}
+#report h1{text-align:center;font-size:22px;margin:0 0 4px;letter-spacing:2px}
+#report .co{text-align:center;font-size:15px;margin:0;color:#444}
+#report h2{font-size:17px;margin:18px 0 6px;border-left:4px solid var(--navy);padding-left:8px}
+#report table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}
+#report th,#report td{border:1px solid #999;padding:5px 7px;vertical-align:top;text-align:left}
+#report th{background:#f1efe9}
+#report table.info th{white-space:nowrap;width:1%}
+#report ul,#report ol{margin:4px 0;padding-left:24px}
+#report p{margin:4px 0}
+.spk{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.spk span{width:90px;font-size:14px;color:var(--sub);flex:none}
+.tr-line{padding:6px 2px;border-bottom:1px dashed var(--line);font-size:15px;line-height:1.6}
+.tr-line .ts{color:var(--navy);font-size:12px;background:#eef2fa;border-radius:6px;padding:1px 6px;margin-right:6px;cursor:pointer;font-variant-numeric:tabular-nums}
+.tr-line .who{font-weight:bold;margin-right:4px}
+audio{width:100%;margin:6px 0}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(20,28,45,.94);color:#fff;padding:11px 18px;border-radius:22px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
+.steps-help{padding-left:22px;line-height:1.9;font-size:14px;margin:6px 0}
+.note{font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
+/* 列印 / PDF */
+@media print{
+  @page{size:A4;margin:16mm 14mm}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  #printArea #report{padding:0;box-shadow:none}
+  #report table{page-break-inside:auto}
+  #report tr{page-break-inside:avoid}
+}
+#printArea{display:none}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1 id="hTitle">會議錄音記錄</h1>
+  <span class="ver" id="ver"></span>
+  <button class="hbtn hide" id="backBtn">← 返回</button>
+  <button class="hbtn" id="setBtn">⚙ 設定</button>
+</header>
+
+<main>
+<!-- 首頁 -->
+<section id="home">
+  <div class="card hide" id="keyCard" style="border:2px solid var(--red)">
+    <h2>第一次用：先設定 Gemini 金鑰</h2>
+    <p class="msg" style="margin-top:0">錄音轉文字、整理會議記錄是交給 Google 的 Gemini（免費）來做，要先填一組金鑰，只要設定一次。</p>
+    <button class="btn red big" id="goKey" style="width:100%">去設定（約 2 分鐘）</button>
+  </div>
+  <div class="card hide" id="rescueCard" style="border:2px solid #f2c94c">
+    <h2>上次錄音沒有正常結束</h2>
+    <p class="msg" style="margin-top:0" id="rescueMsg"></p>
+    <div class="row"><button class="btn green big" id="rescueYes">救回來</button><button class="btn light" id="rescueNo">不要了</button></div>
+  </div>
+  <div class="card">
+    <h2>這次是什麼會議？</h2>
+    <div class="chips" id="typeChips">
+      <button class="chip on" data-type="eng"><b>🏗 工程會議</b><small>工務會議、協調會：工項進度、決議、誰負責何時完成</small></button>
+      <button class="chip" data-type="gen"><b>📋 一般會議</b><small>重點摘要、決議、待辦事項</small></button>
+    </div>
+    <label class="f" for="mtTitle">會議名稱（可不填，AI 會自己取）</label>
+    <input type="text" id="mtTitle" placeholder="例如：冀晨新建工程 第 12 次工務會議">
+    <div class="recwrap">
+      <button class="recbtn" id="recBtn">● 開始<br>錄音</button>
+      <p class="hint">錄音時手機放桌子中間，畫面會保持亮著。<br>開完按「結束」，會自動整理成會議記錄。</p>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn light big" id="importBtn">📂 用已經錄好的音檔</button>
+      <input type="file" id="fileIn" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.flac,.amr,.3gp" class="hide">
+    </div>
+  </div>
+  <div class="card">
+    <h2>以前的會議</h2>
+    <div id="list"></div>
+  </div>
+</section>
+
+<!-- 處理中 -->
+<section id="work" class="hide">
+  <div class="card">
+    <h2 id="workTitle">整理中…</h2>
+    <ul class="steps" id="steps">
+      <li data-s="upload"><i></i><div style="flex:1">上傳錄音給 Gemini<div class="bar"><div id="upBar"></div></div></div></li>
+      <li data-s="wait"><i></i>Google 讀取錄音</li>
+      <li data-s="text"><i></i>轉成逐字稿（分辨誰在講話）</li>
+      <li data-s="report"><i></i>整理成會議記錄</li>
+    </ul>
+    <p class="msg" id="workMsg"></p>
+    <p class="msg">一小時的會大約要 2～5 分鐘。<b>整理完之前請不要關掉這一頁。</b></p>
+    <div class="row hide" id="workErrBtns"><button class="btn big" id="retryBtn">再試一次</button><button class="btn light" id="workBack">先回首頁</button></div>
+  </div>
+</section>
+
+<!-- 結果 -->
+<section id="result" class="hide">
+  <div class="tabs">
+    <button data-tab="rp" class="on">會議記錄</button>
+    <button data-tab="tr">逐字稿</button>
+    <button data-tab="au">錄音</button>
+  </div>
+  <div id="tab-rp">
+    <div class="toolbar">
+      <button class="btn" id="wordBtn">📄 Word</button>
+      <button class="btn" id="pdfBtn">🖨 PDF</button>
+      <button class="btn green" id="lineBtn">💬 傳 LINE</button>
+      <button class="btn light" id="editBtn">✏️ 修改</button>
+    </div>
+    <div id="report"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn light big" id="redoBtn">🔄 重新整理會議記錄</button>
+    </div>
+    <p class="note">AI 整理的內容請自己看過一遍再發出去，聽錯的字按「✏️ 修改」直接改。</p>
+  </div>
+  <div id="tab-tr" class="hide">
+    <div class="card" id="spkCard">
+      <h2>講話的人改名字</h2>
+      <p class="note" style="margin-top:0">把「發言人A」改成真的名字或職稱（例如 王主任），逐字稿和會議記錄會一起改。</p>
+      <div id="spkList"></div>
+      <button class="btn" id="spkApply" style="width:100%;margin-top:4px">套用名字</button>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px"><button class="btn light big" id="copyTr">複製逐字稿</button><button class="btn light big" id="wordTr">逐字稿存 Word</button></div>
+      <div id="trView"></div>
+    </div>
+  </div>
+  <div id="tab-au" class="hide">
+    <div class="card">
+      <audio id="player" controls preload="metadata"></audio>
+      <div class="row" style="margin-top:8px"><button class="btn light big" id="dlAudio">下載錄音檔</button></div>
+      <p class="note">點逐字稿上的時間，可以跳到那一段聽。</p>
+    </div>
+    <div class="card">
+      <h2>其他</h2>
+      <div class="row"><button class="btn light big" id="renameBtn">改會議名稱</button><button class="btn red" id="delBtn">刪除這場會議</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 設定 -->
+<section id="settings" class="hide">
+  <div class="card">
+    <h2>Gemini 金鑰</h2>
+    <ol class="steps-help">
+      <li>用 Google 帳號打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li>
+      <li>第一次會問同不同意條款，勾選後按「繼續」</li>
+      <li>按「建立 API 金鑰（Create API key）」</li>
+      <li>按金鑰旁邊的「複製」，回來貼在下面</li>
+    </ol>
+    <input type="password" id="keyIn" placeholder="貼上金鑰（AIza 開頭）" autocomplete="off">
+    <div class="row" style="margin-top:10px"><button class="btn big" id="keySave">儲存並測試</button><button class="btn light" id="keyShow">顯示</button></div>
+    <p class="msg" id="keyMsg"></p>
+    <p class="note">金鑰只存在這支手機（或這台電腦）裡。免費版：錄音會傳到 Google 處理，處理完程式會把雲端那份刪掉；Google 可能拿免費版的資料改善服務，非常機密的會議請斟酌。</p>
+  </div>
+  <div class="card">
+    <h2>會議記錄抬頭</h2>
+    <label class="f" for="coIn">公司／單位名稱（會印在會議記錄最上面，可不填）</label>
+    <input type="text" id="coIn" placeholder="例如：○○營造股份有限公司">
+    <label class="f" for="placeIn">常用開會地點（可不填）</label>
+    <input type="text" id="placeIn" placeholder="例如：工地辦公室">
+    <button class="btn" id="coSave" style="width:100%;margin-top:12px">儲存</button>
+  </div>
+  <div class="card">
+    <h2>儲存空間</h2>
+    <p class="msg" id="usage" style="margin-top:0"></p>
+    <p class="note">錄音和會議記錄都只存在這台裝置的瀏覽器裡。換手機或清除瀏覽器資料會不見，重要的請匯出 Word／下載錄音檔留存。</p>
+  </div>
+</section>
+</main>
+
+<!-- 錄音中畫面 -->
+<div id="recScreen" class="hide">
+  <div id="recTitle"></div>
+  <div id="recState"><span class="dot"></span><span id="recStateTx">錄音中</span></div>
+  <div id="timer">00:00</div>
+  <canvas id="wave"></canvas>
+  <div class="recctl">
+    <button id="pauseBtn">⏸<br>暫停</button>
+    <button id="stopBtn" class="stop">■<br>結束</button>
+  </div>
+  <div id="recWarn">畫面會保持亮著，請不要切到別的 App 或鎖螢幕。<br>錄音每 5 秒自動存一次，萬一中斷也救得回來。</div>
+</div>
+
+<div id="printArea"></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
