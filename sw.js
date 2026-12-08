@@ -1,6 +1,6 @@
 // 會議錄音記錄 離線快取。改 index.html 或 app.js 時把版本號 +1（app.js 的 VERSION 也要改）。
-const CACHE = 'mrec-v1';
-const FILES = ['./', './index.html', './app.js?v=1', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'mrec-v2';
+const FILES = ['./', './index.html', './app.js?v=2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

@@ -1,6 +1,6 @@
 // 會議錄音記錄：錄音 → Gemini 轉逐字稿 → 整理成會議記錄 → Word／PDF／LINE
 'use strict';
-const VERSION = 'v1';
+const VERSION = 'v2';
 const API = 'https://generativelanguage.googleapis.com/';
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -19,8 +19,15 @@ function fmtDur(sec) {
 function fmtDate(t) { const d = new Date(t); return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`; }
 function fmtTime(t) { const d = new Date(t); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
 const WEEK = '日一二三四五六';
+const SHARED = [['mv.gkey', 'SONOVIA 音樂影片產生器']];
+function sharedKey() {
+  for (const [k, from] of SHARED) { const v = (localStorage.getItem(k) || '').trim(); if (v) return { key: v, from }; }
+  return { key: '', from: '' };
+}
 const cfg = {
-  get key() { return localStorage.getItem('mr_key') || ''; }, set key(v) { localStorage.setItem('mr_key', v); },
+  // 沒填過的話，自動用同一個網站其他程式存的 Gemini 金鑰（SONOVIA 音樂影片產生器的 mv.gkey）
+  get key() { return localStorage.getItem('mr_key') || sharedKey().key; },
+  set key(v) { localStorage.setItem('mr_key', v); },
   get co() { return localStorage.getItem('mr_co') || ''; }, set co(v) { localStorage.setItem('mr_co', v); },
   get place() { return localStorage.getItem('mr_place') || ''; }, set place(v) { localStorage.setItem('mr_place', v); },
   get model() { return localStorage.getItem('mr_model') || ''; }, set model(v) { localStorage.setItem('mr_model', v); },
@@ -759,26 +766,41 @@ $('wordTr').onclick = async () => {
 // ---------- 設定 ----------
 async function loadSettings() {
   $('keyIn').value = cfg.key; $('coIn').value = cfg.co; $('placeIn').value = cfg.place;
-  $('keyMsg').textContent = cfg.key ? `已設定${cfg.model ? '（使用 ' + cfg.model + '）' : ''}` : '';
+  const sh = !localStorage.getItem('mr_key') && sharedKey();
+  $('keyMsg').textContent = !cfg.key ? '' : sh?.key ? `已自動帶入「${sh.from}」存的金鑰，不用再填（整理時如果說金鑰不對，再貼一組新的）` : `已設定${cfg.model ? '（使用 ' + cfg.model + '）' : ''}`;
   try {
     const e = await navigator.storage?.estimate?.();
     const ms = await allMeetings(); const sz = ms.reduce((a, m) => a + (m.audio?.size || 0), 0);
     $('usage').textContent = `存了 ${ms.length} 場會議，錄音共 ${(sz / 1048576).toFixed(1)} MB` + (e?.quota ? `；這個瀏覽器還能用約 ${((e.quota - e.usage) / 1073741824).toFixed(1)} GB` : '');
   } catch { }
 }
+// 從其他程式的設定檔（例如照片分類的 設定.json）讀出金鑰
+$('keyFileBtn').onclick = () => $('keyFile').click();
+$('keyFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let k = ''; const t = f.size < 1e6 ? await f.text() : '';
+  try {
+    const j = JSON.parse(t), n = Object.keys(j).find(n => /gemini.*key|api.?key/i.test(n) && typeof j[n] === 'string' && j[n].trim());
+    if (n) k = j[n].trim();
+  } catch { k = /^[\w.\-]{20,200}$/.test(t.trim()) ? t.trim() : ''; }
+  if (!k) return ($('keyMsg').innerHTML = '<span class="err">這個檔案裡沒有找到金鑰</span>');
+  $('keyIn').value = k; $('keySave').click();
+};
 $('keyShow').onclick = () => { const i = $('keyIn'); i.type = i.type === 'password' ? 'text' : 'password'; };
 $('keySave').onclick = async () => {
   const k = $('keyIn').value.trim().replace(/\s+/g, '');
   if (!k) return ($('keyMsg').textContent = '請先貼上金鑰');
-  const oldK = cfg.key, oldM = cfg.model;
+  const oldK = localStorage.getItem('mr_key'), oldM = cfg.model;
   cfg.key = k; cfg.model = '';
   $('keyMsg').textContent = '測試中…';
   try {
     const m = await pickModel(true);
+    if (!localStorage.getItem('mv.gkey')) localStorage.setItem('mv.gkey', k); // 測試成功才分享給 SONOVIA
     $('keyMsg').innerHTML = `<b style="color:var(--ok)">✓ 金鑰可以用（使用 ${esc(m)}）</b>`;
     toast('設定好了，可以開始錄音');
   } catch (e) {
-    cfg.key = oldK; cfg.model = oldM;
+    if (oldK == null) localStorage.removeItem('mr_key'); else localStorage.setItem('mr_key', oldK);
+    cfg.model = oldM;
     $('keyMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`;
   }
 };

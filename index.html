@@ -235,6 +235,9 @@ audio{width:100%;margin:6px 0}
     </ol>
     <input type="password" id="keyIn" placeholder="貼上金鑰（AIza 開頭）" autocomplete="off">
     <div class="row" style="margin-top:10px"><button class="btn big" id="keySave">儲存並測試</button><button class="btn light" id="keyShow">顯示</button></div>
+    <button class="btn light" id="keyFileBtn" style="width:100%;margin-top:8px">📂 從其他程式的設定檔帶入（例如照片分類的 設定.json）</button>
+    <input type="file" id="keyFile" accept=".json,.txt" class="hide">
+    <p class="note">用過「SONOVIA 音樂影片產生器」並填過金鑰的手機／電腦，這裡會自動帶入，不用再填。</p>
     <p class="msg" id="keyMsg"></p>
     <p class="note">金鑰只存在這支手機（或這台電腦）裡。免費版：錄音會傳到 Google 處理，處理完程式會把雲端那份刪掉；Google 可能拿免費版的資料改善服務，非常機密的會議請斟酌。</p>
   </div>
@@ -268,6 +271,6 @@ audio{width:100%;margin:6px 0}
 </div>
 
 <div id="printArea"></div>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
